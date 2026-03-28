@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Top Choice Express Selection Info</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <link rel="stylesheet" href="styles.css?v=20">
+</head>
+<body class="bg-gray-50 text-gray-800 h-screen flex flex-col overflow-hidden">
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center">
+    <div class="spinner mb-4"></div>
+    <p class="text-lg text-gray-600" id="loading-message">Loading Excel data...</p>
+  </div>
+
+  <!-- File Picker Overlay -->
+  <div id="file-picker-overlay" class="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center hidden">
+    <svg class="w-16 h-16 text-amber-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+    </svg>
+    <p class="text-lg font-semibold text-gray-800 mb-2">Data file not found</p>
+    <p class="text-gray-500 text-sm mb-6 text-center max-w-sm">
+      Could not load <strong>GeoAnalysis_flattened.xlsx</strong> automatically.<br>
+      Please select the file to continue.
+    </p>
+    <label class="cursor-pointer px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
+      Browse for file&hellip;
+      <input id="file-input" type="file" accept=".xlsx,.xlsm,.xls" class="hidden">
+    </label>
+    <p class="text-xs text-gray-400 mt-4">Accepted formats: .xlsx, .xlsm, .xls</p>
+  </div>
+
+  <!-- Error Overlay -->
+  <div id="error-overlay" class="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center hidden">
+    <svg class="w-16 h-16 text-red-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <p class="text-lg text-red-600 font-semibold">Failed to load data</p>
+    <p class="text-gray-500 mt-2" id="error-message"></p>
+    <button onclick="location.reload()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Retry</button>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-4 shrink-0 z-30">
+    <h1 class="text-lg font-bold text-gray-900 whitespace-nowrap">Top Choice Express Selection Info</h1>
+    <div class="flex-1 max-w-xl mx-auto">
+      <div class="relative">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input id="global-search" type="text" placeholder="Search Feature Codes, descriptions..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+      </div>
+    </div>
+    <button id="info-btn" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500" title="Show documentation">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Summary Bar (above sidebars) -->
+  <div id="summary-bar" class="bg-white border-b border-gray-200 px-3 py-1 flex items-center shrink-0 z-20">
+    <a href="#/summary" class="summary-bar-link">Summary Overview</a>
+  </div>
+
+  <!-- Main Layout: System Sidebar | Category Sidebar | Content -->
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- System Sidebar -->
+    <aside id="system-sidebar" class="bg-white flex flex-col shrink-0" style="width:210px">
+      <div class="p-2 border-b border-gray-100">
+        <input id="system-filter" type="text" placeholder="Filter systems..." class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div id="system-sidebar-content" class="flex-1 overflow-y-auto p-2 text-sm">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+    <!-- Resize handle 1 -->
+    <div class="resize-handle" id="resize-1"></div>
+
+    <!-- Category Sidebar -->
+    <aside id="category-sidebar" class="bg-white flex flex-col shrink-0" style="width:210px">
+      <div class="p-2 border-b border-gray-100">
+        <input id="sidebar-filter" type="text" placeholder="Filter categories..." class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <nav id="category-nav" class="flex-1 overflow-y-auto p-2 text-sm">
+        <!-- Populated by JS -->
+      </nav>
+    </aside>
+
+    <!-- Resize handle 2 -->
+    <div class="resize-handle" id="resize-2"></div>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 overflow-auto p-6">
+      <!-- Populated by JS -->
+    </main>
+  </div>
+
+  <!-- Footer Legend -->
+  <footer class="bg-white border-t border-gray-200 px-4 py-2 flex items-center gap-6 text-xs shrink-0 z-30">
+    <span class="font-semibold text-gray-600">Status Legend:</span>
+    <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-4 rounded status-both"></span> Enabled (Y)</span>
+    <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-4 rounded status-no"></span> Available, Not Enabled</span>
+    <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-4 rounded status-unavailable"></span> Not Available</span>
+  </footer>
+
+  <!-- Info Modal -->
+  <dialog id="info-modal" class="max-w-2xl w-full rounded-xl shadow-2xl p-0 backdrop:bg-black/40">
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">Documentation</h2>
+        <button onclick="document.getElementById('info-modal').close()" class="p-1 rounded hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="info-modal-content" class="prose prose-sm max-w-none">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js?v=27"></script>
+</body>
+</html>
