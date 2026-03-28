@@ -375,12 +375,14 @@ td.cell-unavailable { background-color: #f3f4f6; color: #9ca3af; }
 
 /* Geo action buttons (Clear / All) — independent of .region-btn to avoid cascade conflicts */
 .geo-action-btn {
-  padding: 3px 8px;
-  font-size: 0.7rem;
+  padding: 4px 14px;
+  font-size: 0.8125rem;
   font-weight: 600;
-  border-radius: 5px;
+  border-radius: 6px;
   cursor: pointer;
   border: 1px solid;
+  min-width: 64px;
+  text-align: center;
   transition: background-color 0.1s, color 0.1s, border-color 0.1s;
 }
 .geo-clear-btn {
